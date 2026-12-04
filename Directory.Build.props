@@ -1,0 +1,14 @@
+<Project>
+    <PropertyGroup>
+        <Authors>Liquidwarp</Authors>
+        <ModName>AmmoLabels</ModName>
+        <Product>Ammo Labels</Product>
+        <Version>1.0.0</Version>
+        <ModGuid>net.liquidwarp.ammolabels</ModGuid>
+        <ServerSPTVersion>~5.0.0-BLEEDINGEDGEMODS</ServerSPTVersion>
+        <AssemblyName>$(Authors)-$(ModName)</AssemblyName>
+        <RootNamespace>$(Authors).$(ModName)</RootNamespace>
+        <ModDir>SPT_Runtime\user\mods\$(AssemblyName)</ModDir>
+        <ReleaseDir>$(MSBuildThisFileDirectory)releases\$(AssemblyName)-$(Version)</ReleaseDir>
+    </PropertyGroup>
+</Project>

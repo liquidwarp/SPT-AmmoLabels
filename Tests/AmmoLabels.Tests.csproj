@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <AssemblyName>Liquidwarp-AmmoLabels.Tests</AssemblyName>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsTestProject>true</IsTestProject>
+        <IsPackable>false</IsPackable>
+        <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AmmoLabels.csproj" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+        <PackageReference Include="NUnit" Version="4.3.2" />
+        <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+        <AssemblyMetadata Include="SPTPath" Value="$(SPTPath)" />
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SPTarkov.Common.dll" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SPTarkov.DI.dll" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SPTarkov.Server.Core.dll" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SemanticVersioning.dll" />
+    </ItemGroup>
+</Project>

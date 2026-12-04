@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="$(SPTPath)\SPT_Runtime\SPTarkov.Server.Core.dll" Private="false" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SPTarkov.DI.dll" Private="false" />
+        <Reference Include="$(SPTPath)\SPT_Runtime\SemanticVersioning.dll" Private="false" />
+    </ItemGroup>
+</Project>
