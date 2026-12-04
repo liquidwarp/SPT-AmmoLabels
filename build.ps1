@@ -19,6 +19,7 @@ $buildArgs = @(
     "-p:SPTPath=$SPTPath"
     "-p:InstallMod=$($InstallMod.IsPresent)"
     "-p:PackageRelease=$($PackageRelease.IsPresent)"
+    '-tlp:verbosity=detailed'
 )
 dotnet build @buildArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
