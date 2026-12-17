@@ -42,18 +42,9 @@ public sealed class AmmoLabelTests
         }
         Assert.That(locales.Global.Keys, Does.Contain("en"));
         Assert.That(locales.Global.Count, Is.GreaterThan(1));
-        await LoadMod(items, locales);
+        var expectedSuffixes = ExpectedAmmoSuffixes(items);
 
-        var expectedSuffixes = new Dictionary<string, string>();
-        foreach (var item in items.Values)
-        {
-            if (item.Type != "Item" || item.Properties is not { Damage: { } damage, PenetrationPower: { } pen }) continue;
-            var parent = item.Parent;
-            while (parent != BaseClasses.AMMO && items.TryGetValue(parent, out var ancestor))
-                parent = ancestor.Parent;
-            if (parent == BaseClasses.AMMO)
-                expectedSuffixes.Add($"{item.Id} Name", FormattableString.Invariant($" <color=#808080>[{damage}/{pen}]</color>"));
-        }
+        await LoadMod(items, locales);
 
         foreach (var file in files)
         {
@@ -120,6 +111,23 @@ public sealed class AmmoLabelTests
         await LoadMod(items, locales);
 
         Assert.That(english.Value, Is.EqualTo(original));
+    }
+
+    private static Dictionary<string, string> ExpectedAmmoSuffixes(Dictionary<MongoId, TemplateItem> items)
+    {
+        var suffixes = new Dictionary<string, string>();
+        foreach (var item in items.Values)
+        {
+            if (item.Type != "Item" || item.Properties is not { Damage: { } damage, PenetrationPower: { } pen }) continue;
+
+            // Check ancestry independently of the mod's ItemBaseClassService lookup.
+            var parent = item.Parent;
+            while (parent != BaseClasses.AMMO && items.TryGetValue(parent, out var ancestor))
+                parent = ancestor.Parent;
+            if (parent == BaseClasses.AMMO)
+                suffixes.Add($"{item.Id} Name", FormattableString.Invariant($" <color=#808080>[{damage}/{pen}]</color>"));
+        }
+        return suffixes;
     }
 
     private static TemplateItem Item(MongoId id, MongoId parent, double? damage, int? penetration) =>
