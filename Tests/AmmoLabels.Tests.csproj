@@ -2,7 +2,6 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <AssemblyName>Liquidwarp-AmmoLabels.Tests</AssemblyName>
-        <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <IsTestProject>true</IsTestProject>
         <IsPackable>false</IsPackable>
