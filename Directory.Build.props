@@ -6,6 +6,7 @@
 
     <PropertyGroup>
         <Nullable>enable</Nullable>
+        <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/_/</PathMap>
         <Authors>Liquidwarp</Authors>
         <ModName>AmmoLabels</ModName>
         <Product>Ammo Labels</Product>
