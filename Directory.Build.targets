@@ -25,14 +25,14 @@ internal static class MyModInfo
 
     <Target Name="InstallMod" AfterTargets="PostBuildEvent" Condition="'$(InstallMod)' == 'True'">
         <Error Condition="'$(SPTPath)' == ''" Text="Missing SPT path" />
-        <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\LICENSE" DestinationFolder="$(SPTPath)\$(ModDir)">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SPTPath)\$(ModDir)">
             <Output TaskParameter="CopiedFiles" ItemName="InstalledFiles" />
         </Copy>
         <Message Importance="High" Text="$(MSBuildProjectName) installed to @(InstalledFiles->'%(FullPath)')" />
     </Target>
 
     <Target Name="PackageRelease" AfterTargets="Build" Condition="'$(PackageRelease)' == 'True'">
-        <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\LICENSE" DestinationFolder="$(ReleaseDir)\$(ModDir)">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReleaseDir)\$(ModDir)">
             <Output TaskParameter="CopiedFiles" ItemName="PackagedFiles" />
         </Copy>
         <Message Importance="High" Text="$(MSBuildProjectName) packaged to @(PackagedFiles->'%(FullPath)')" />
