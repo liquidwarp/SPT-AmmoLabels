@@ -4,6 +4,8 @@ Ammo Labels has **0 Harmony patch targets**. The mod uses SPT's server load hook
 
 Run `.\build.ps1 -Test` to check the load hook and compare the transformed names with the installed SPT database in every language. [NUnit tests](../Tests/AmmoLabelTests.cs)
 
+The same server-side suite checks retention. It keeps a locale transformer registered, clears the cached dictionary and collects the synthetic load fixture. The mod instance, ammo template, locale table and old dictionary must become collectible. Loading the locale again must still produce the expected label. Ammo Labels has no IL2CPP client component.
+
 ## Server ammo names
 
 | Target | Hook | Feature |

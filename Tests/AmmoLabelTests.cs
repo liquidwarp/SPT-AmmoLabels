@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Path = System.IO.Path;
 using NUnit.Framework;
 using SPTarkov.DI.Annotations;
@@ -90,6 +91,37 @@ public sealed class AmmoLabelTests
     }
 
     [Test]
+    public void RegisteredTransformerReleasesLoadStateAndClearedLocale()
+    {
+        const string id = "000000000000000000000001";
+        const string key = id + " Name";
+        var english = new LazyLoad<GlobalLocaleDictionary>(static () => new() { [key] = "Round" }, true);
+        var owners = RegisterAndClear(english);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        foreach (var (name, owner) in owners)
+            Assert.That(owner.IsAlive, Is.False, $"The transformer retained {name}.");
+        Assert.That(english.Value![key], Is.EqualTo("Round <color=#808080>[40/15]</color>"));
+
+        // Leave the registration frame before collecting so the test cannot root the fixture.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (string, WeakReference)[] RegisterAndClear(LazyLoad<GlobalLocaleDictionary> locale)
+        {
+            var ammo = Item(id, BaseClasses.AMMO, 40, 15);
+            var locales = new LocaleTable { Global = new() { ["en"] = locale }, Menu = [], Languages = [] };
+            var mod = CreateMod(new() { [ammo.Id] = ammo }, locales);
+            mod.OnLoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+            var entries = locale.Value!;
+            locale.Clear();
+            return [("the mod", new(mod)), ("the template", new(ammo)),
+                ("the locale table", new(locales)), ("the cleared dictionary", new(entries))];
+        }
+    }
+
+    [Test]
     public async Task MissingStatsUntranslatedNamesAndNonAmmoAreSkipped()
     {
         var noDamage = Item("000000000000000000000001", BaseClasses.AMMO, null, 10);
@@ -133,7 +165,10 @@ public sealed class AmmoLabelTests
     private static TemplateItem Item(MongoId id, MongoId parent, double? damage, int? penetration) =>
         new() { Id = id, Parent = parent, Type = "Item", Properties = new() { Damage = damage, PenetrationPower = penetration } };
 
-    private static Task LoadMod(Dictionary<MongoId, TemplateItem> items, LocaleTable locales)
+    private static Task LoadMod(Dictionary<MongoId, TemplateItem> items, LocaleTable locales) =>
+        CreateMod(items, locales).OnLoadAsync(CancellationToken.None);
+
+    private static AmmoLabels CreateMod(Dictionary<MongoId, TemplateItem> items, LocaleTable locales)
     {
         var templates = new TemplateTable
         {
@@ -145,6 +180,6 @@ public sealed class AmmoLabelTests
         };
         var bases = new ItemBaseClassService(null!, templates, null!);
         bases.HydrateItemBaseClassCache();
-        return new AmmoLabels(templates, locales, bases).OnLoadAsync(CancellationToken.None);
+        return new AmmoLabels(templates, locales, bases);
     }
 }
