@@ -26,7 +26,7 @@ public sealed class AmmoLabelTests
     }
 
     [Test]
-    public async Task InstalledLocalesChangeOnlyFullAmmoNames()
+    public async Task InstalledLocalesChangeOnlyFullAmmoAndPackNames()
     {
         var install = typeof(AmmoLabelTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(attribute => attribute.Key == "SPTPath").Value!;
@@ -90,19 +90,71 @@ public sealed class AmmoLabelTests
     }
 
     [Test]
+    public async Task PacksUseTheRoundsStatsEvenWithoutALocalizedRoundName()
+    {
+        var round = Item("000000000000000000000001", BaseClasses.AMMO, 42, 17);
+        var pack = Pack("000000000000000000000002", round.Id);
+        var key = $"{pack.Id} Name";
+        var english = new LazyLoad<GlobalLocaleDictionary>(() => new() { [key] = "30 rounds" }, true);
+        var locales = new LocaleTable { Global = new() { ["en"] = english }, Menu = [], Languages = [] };
+        var items = new[] { pack, round }.ToDictionary(item => item.Id);
+
+        await LoadMod(items, locales);
+        await LoadMod(items, locales);
+
+        Assert.That(english.Value![key], Is.EqualTo("30 rounds <color=#808080>[42/17]</color>"));
+    }
+
+    [Test]
+    public async Task InheritedPacksUseTheFirstCartridgeInTheFirstFilterAndSlot()
+    {
+        var round = Item("000000000000000000000001", BaseClasses.AMMO, 42, 17);
+        var other = Item("000000000000000000000002", BaseClasses.AMMO, 63, 9);
+        var category = Item("000000000000000000000003", BaseClasses.AMMO_BOX, null, null);
+        category.Type = "Node";
+        var pack = Item("000000000000000000000004", category.Id, null, null);
+        var first = new SlotFilter { Filter = [round.Id, other.Id] };
+        var fallback = new SlotFilter { Filter = [other.Id] };
+        pack.Properties!.StackSlots =
+        [
+            new() { Properties = new() { Filters = [first, fallback] } },
+            new() { Properties = new() { Filters = [fallback] } }
+        ];
+        var items = new[] { pack, category, round, other }.ToDictionary(item => item.Id);
+        var key = $"{pack.Id} Name";
+        var english = new LazyLoad<GlobalLocaleDictionary>(() => new() { [key] = "Pack" }, true);
+        var locales = new LocaleTable { Global = new() { ["en"] = english }, Menu = [], Languages = [] };
+
+        await LoadMod(items, locales);
+
+        const string suffix = " <color=#808080>[42/17]</color>";
+        Assert.That(english.Value![key], Is.EqualTo("Pack" + suffix));
+        Assert.That(ExpectedAmmoSuffixes(items)[key], Is.EqualTo(suffix));
+    }
+
+    [Test]
     public async Task MissingStatsUntranslatedNamesAndNonAmmoAreSkipped()
     {
         var noDamage = Item("000000000000000000000001", BaseClasses.AMMO, null, 10);
         var noPen = Item("000000000000000000000002", BaseClasses.AMMO, 10, null);
         var untranslated = Item("000000000000000000000003", BaseClasses.AMMO, 10, 10);
         var nonAmmo = Item("000000000000000000000004", BaseClasses.WEAPON, 10, 10);
-        var items = new[] { noDamage, noPen, untranslated, nonAmmo }.ToDictionary(item => item.Id);
+        var missingRound = Pack("000000000000000000000005", "000000000000000000000099");
+        var invalidRound = Pack("000000000000000000000006", nonAmmo.Id);
+        var missingStats = Pack("000000000000000000000007", noPen.Id);
+        var emptyPack = Item("000000000000000000000008", BaseClasses.AMMO_BOX, null, null);
+        var items = new[] { noDamage, noPen, untranslated, nonAmmo, missingRound, invalidRound, missingStats, emptyPack }
+            .ToDictionary(item => item.Id);
         var entries = new GlobalLocaleDictionary
         {
             [$"{noDamage.Id} Name"] = "Missing damage",
             [$"{noPen.Id} Name"] = "Missing penetration",
             [$"{untranslated.Id} ShortName"] = "Short",
-            [$"{nonAmmo.Id} Name"] = "Weapon"
+            [$"{nonAmmo.Id} Name"] = "Weapon",
+            [$"{missingRound.Id} Name"] = "Unknown round",
+            [$"{invalidRound.Id} Name"] = "Non-ammo contents",
+            [$"{missingStats.Id} Name"] = "Incomplete round",
+            [$"{emptyPack.Id} Name"] = "Empty pack"
         };
         var original = new Dictionary<string, string>(entries);
         var english = new LazyLoad<GlobalLocaleDictionary>(() => entries, true);
@@ -115,19 +167,44 @@ public sealed class AmmoLabelTests
 
     private static Dictionary<string, string> ExpectedAmmoSuffixes(Dictionary<MongoId, TemplateItem> items)
     {
-        var suffixes = new Dictionary<string, string>();
+        var rounds = new Dictionary<MongoId, string>();
+        var packs = new List<TemplateItem>();
         foreach (var item in items.Values)
         {
-            if (item.Type != "Item" || item.Properties is not { Damage: { } damage, PenetrationPower: { } pen }) continue;
+            if (item.Type != "Item") continue;
 
             // Check ancestry independently of the mod's ItemBaseClassService lookup.
             var parent = item.Parent;
-            while (parent != BaseClasses.AMMO && items.TryGetValue(parent, out var ancestor))
+            while (parent != BaseClasses.AMMO && parent != BaseClasses.AMMO_BOX && items.TryGetValue(parent, out var ancestor))
                 parent = ancestor.Parent;
-            if (parent == BaseClasses.AMMO)
-                suffixes.Add($"{item.Id} Name", FormattableString.Invariant($" <color=#808080>[{damage}/{pen}]</color>"));
+
+            if (parent == BaseClasses.AMMO_BOX)
+                packs.Add(item);
+            else if (parent == BaseClasses.AMMO && item.Properties is { Damage: { } damage, PenetrationPower: { } pen })
+                rounds.Add(item.Id, FormattableString.Invariant($" <color=#808080>[{damage}/{pen}]</color>"));
+        }
+
+        Assert.That(packs, Is.Not.Empty);
+        var suffixes = rounds.ToDictionary(round => $"{round.Key} Name", round => round.Value);
+        foreach (var pack in packs)
+        {
+            var slot = pack.Properties?.StackSlots?.FirstOrDefault();
+            var filter = slot?.Properties?.Filters?.FirstOrDefault();
+            if (filter?.Filter?.FirstOrDefault() is { } roundId && rounds.TryGetValue(roundId, out var suffix))
+                suffixes.Add($"{pack.Id} Name", suffix);
         }
         return suffixes;
+    }
+
+    private static TemplateItem Pack(MongoId id, MongoId roundId)
+    {
+        var pack = Item(id, BaseClasses.AMMO_BOX, null, null);
+        var cartridge = new SlotFilter { Filter = [roundId] };
+        pack.Properties!.StackSlots =
+        [
+            new() { Properties = new() { Filters = [cartridge] } }
+        ];
+        return pack;
     }
 
     private static TemplateItem Item(MongoId id, MongoId parent, double? damage, int? penetration) =>
