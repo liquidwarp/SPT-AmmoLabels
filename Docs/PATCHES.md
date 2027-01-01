@@ -1,12 +1,12 @@
 # Ammo Labels server hooks
 
-[Ammo Labels](../AmmoLabels.cs) registers one locale transformer per language through SPT’s load hook. It uses no Harmony patches.
+[Ammo Labels](../AmmoLabels.cs) uses SPT load and locale hooks without Harmony patches.
 
-| Target | Hook | Feature |
+| Target | Hook | Purpose |
 | --- | --- | --- |
-| `IOnLoad.OnLoadAsync` | `OnLoadOrder.PostLoad + 100` | Collects `Damage` and `PenetrationPower` from `BaseClasses.AMMO` rounds for both loose rounds and `BaseClasses.AMMO_BOX` packs. |
-| `LocaleTable.Global` | `AddTransformer` | When SPT loads a language, appends a grey `[damage/penetration]` suffix to each matching `{id} Name` entry. Skips names that already end with the same suffix. |
+| `IOnLoad.OnLoadAsync` | `OnLoadOrder.PostLoad + 100` | Read `Damage` and `PenetrationPower` for rounds and packs. Skip invalid rounds and missing stats. |
+| `LocaleTable.Global` | `AddTransformer` per language | Append a grey `[damage/penetration]` to each matching `{id} Name` unless the same suffix is already present. |
 
-For each pack, the mod uses the first cartridge ID in the first filter of the first stack slot, matching SPT’s `ItemHelper.AddCartridgesToAmmoBox`. It skips packs with missing or invalid rounds and rounds missing either stat.
+Packs use the first cartridge ID in the first filter of the first stack slot.
 
-Run `./build.ps1 -Test` to check the load hook and compare names with the installed database in every language. [NUnit tests](../Tests/AmmoLabelTests.cs)
+Run `./build.ps1 -Test` to [check load order and labels in every installed language](../Tests/AmmoLabelTests.cs).
